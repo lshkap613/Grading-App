@@ -76,8 +76,19 @@ export type InvalidPointsPossibleValueIssue = {
   categoryId: string;
 };
 
+/** A score has a duplicate attempt for the same assignment. The score is ignored in favor of the first one. */
+export type DuplicateAttemptIssue = {
+  kind: "duplicate-attempt";
+  categoryId: string;
+  assignmentId: string;
+  attempt: AttemptNumber;
+};
+
 /** Problems the engine found but worked around. The UI decides how to word them. */
-export type Issue = UnknownCategoryIssue | InvalidPointsPossibleValueIssue;
+export type Issue =
+  | UnknownCategoryIssue
+  | InvalidPointsPossibleValueIssue
+  | DuplicateAttemptIssue;
 
 /**
  * One student's grade. A category with no counted scores is null; with none at all,
