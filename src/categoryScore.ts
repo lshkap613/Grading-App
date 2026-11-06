@@ -1,5 +1,5 @@
-import type { Score } from "./types";
-import { percentOf, hasValidPointsPossible } from "./score";
+import type { CountedScore } from "./types";
+import { percentOf, isCounted } from "./score";
 
 /**
  * Calculates the average score for a category based on its scores.
@@ -10,15 +10,8 @@ import { percentOf, hasValidPointsPossible } from "./score";
  * Missing scores are counted as 0.
  * If there are no counted scores, the average is null.
  */
-export function categoryScore(scores: readonly Score[]): number | null {
-  const countedScores = scores
-    .filter(
-      (score) =>
-        score.status === "entered" ||
-        score.status === "late" ||
-        score.status === "missing",
-    )
-    .filter((score) => hasValidPointsPossible(score));
+export function categoryScore(scores: readonly CountedScore[]): number | null {
+  const countedScores = scores.filter(isCounted);
 
   const percents = countedScores.map(percentOf);
 

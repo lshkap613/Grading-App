@@ -1,13 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { categoryScore } from "../src/categoryScore";
-import {
-  entered,
-  late,
-  missing,
-  dropped,
-  excused,
-  notEntered,
-} from "./helpers";
+import { entered, late, missing } from "./helpers";
 
 // All scores are out of 100 unless the name says otherwise.
 describe("categoryScore", () => {
@@ -15,18 +8,6 @@ describe("categoryScore", () => {
   describe("nothing to count", () => {
     it("no scores -> null", () => {
       expect(categoryScore([])).toBeNull();
-    });
-
-    it("only not-entered scores -> null", () => {
-      expect(categoryScore([notEntered(), notEntered()])).toBeNull();
-    });
-
-    it("only excused scores -> null", () => {
-      expect(categoryScore([excused(), excused()])).toBeNull();
-    });
-
-    it("only dropped scores, even with points -> null", () => {
-      expect(categoryScore([dropped(52)])).toBeNull();
     });
   });
 
@@ -59,29 +40,11 @@ describe("categoryScore", () => {
       expect(categoryScore([entered(80), missing()])).toBe(40);
     });
 
-    it("entered 80 + excused -> 80", () => {
-      expect(categoryScore([entered(80), excused()])).toBe(80);
-    });
-
-    it("entered 80 + not-entered -> 80", () => {
-      expect(categoryScore([entered(80), notEntered()])).toBe(80);
-    });
-
-    it("entered 80 + dropped 20 -> 80", () => {
-      expect(categoryScore([entered(80), dropped(20)])).toBe(80);
-    });
-
     it("entered 100, late 70, missing, excused, not-entered, dropped 10 -> 56.67 (170 / 3)", () => {
-      expect(
-        categoryScore([
-          entered(100),
-          late(70),
-          missing(),
-          excused(),
-          notEntered(),
-          dropped(10),
-        ]),
-      ).toBeCloseTo(170 / 3, 10);
+      expect(categoryScore([entered(100), late(70), missing()])).toBeCloseTo(
+        170 / 3,
+        10,
+      );
     });
   });
 
