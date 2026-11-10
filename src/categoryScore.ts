@@ -1,19 +1,9 @@
 import type { CountedScore } from "./types";
-import { percentOf, isCounted } from "./score";
+import { percentOf } from "./score";
 
-/**
- * Calculates the average score for a category based on its scores.
- * Not all scores are counted in the average.
- * Counted scores have status of "entered", "late", or "missing".
- * Dropped, excused, and not-entered scores are ignored, and so are scores
- * with pointsPossible of 0 or less.
- * Missing scores are counted as 0.
- * If there are no counted scores, the average is null.
- */
+/** Average percentage of a category's counted scores, or null if there are none. */
 export function categoryScore(scores: readonly CountedScore[]): number | null {
-  const countedScores = scores.filter(isCounted);
-
-  const percents = countedScores.map(percentOf);
+  const percents = scores.map(percentOf);
 
   return percents.length === 0
     ? null

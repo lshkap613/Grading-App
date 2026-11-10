@@ -88,23 +88,4 @@ describe("categoryScore", () => {
       ).toBeCloseTo(260 / 3, 10);
     });
   });
-
-  // Scores with pointsPossible of 0 or less are skipped.
-  describe("invalid pointsPossible", () => {
-    it("entered 80 + entered 5/0 -> 80 (invalid score ignored)", () => {
-      expect(
-        categoryScore([entered(80), entered(5, { pointsPossible: 0 })]),
-      ).toBe(80);
-    });
-
-    it("entered 80 + entered 5/-10 -> 80 (invalid score ignored)", () => {
-      expect(
-        categoryScore([entered(80), entered(5, { pointsPossible: -10 })]),
-      ).toBe(80);
-    });
-
-    it("only a score with pointsPossible 0 -> null", () => {
-      expect(categoryScore([entered(5, { pointsPossible: 0 })])).toBeNull();
-    });
-  });
 });

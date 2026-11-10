@@ -5,6 +5,7 @@ import { roundTotal } from "./roundTotal";
 import { letterGrade } from "./letterGrade";
 import { findIssues } from "./findIssues";
 import { isCounted } from "./score";
+import { bestAttempt } from "./bestAttempt";
 
 export function computeGrade(
   scores: readonly Score[],
@@ -17,9 +18,10 @@ export function computeGrade(
 
   // get the grade for each known category
   for (const categoryId of Object.keys(config.categories)) {
-    gradePerCategory[categoryId] = categoryScore(
-      countedScores.filter((score) => score.categoryId === categoryId),
+    const inCategory = countedScores.filter(
+      (score) => score.categoryId === categoryId,
     );
+    gradePerCategory[categoryId] = categoryScore(bestAttempt(inCategory));
   }
 
   // record of categoryIds to weights
