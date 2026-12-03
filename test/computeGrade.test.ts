@@ -535,4 +535,82 @@ describe("computeGrade", () => {
       });
     });
   });
+
+  // Each category drops its own lowest scores; dropLowest itself is tested on its own.
+  describe("drop lowest", () => {
+    const dropOneHomework: Config = {
+      ...config,
+      categories: {
+        homework: { weight: 50, dropLowest: 1 },
+        tests: { weight: 50, dropLowest: 0 },
+      },
+    };
+
+    it("homework dropLowest 1; homework 60, 80, 100 -> {gradePerCategory: {homework: 90, tests: null}, weightedTotal: 90, letterGrade: 'A-', issues: []}", () => {
+      const result = computeGrade(
+        [entered(60), entered(80), entered(100)],
+        dropOneHomework,
+      );
+      expect(result).toEqual({
+        gradePerCategory: { homework: 90, tests: null },
+        weightedTotal: 90,
+        letterGrade: "A-",
+        issues: [],
+      });
+    });
+
+    it("homework dropLowest 1, tests dropLowest 0; homework 60, 100; tests 60, 100 -> {homework: 100, tests: 80}, weightedTotal 90 (each category uses its own setting)", () => {
+      const result = computeGrade(
+        [
+          entered(60),
+          entered(100),
+          entered(60, { categoryId: "tests" }),
+          entered(100, { categoryId: "tests" }),
+        ],
+        dropOneHomework,
+      );
+      expect(result).toEqual({
+        gradePerCategory: { homework: 100, tests: 80 },
+        weightedTotal: 90,
+        letterGrade: "A-",
+        issues: [],
+      });
+    });
+
+    it("homework dropLowest 1; homework 90, missing -> gradePerCategory.homework 90 (a missing score can be dropped)", () => {
+      const result = computeGrade([entered(90), missing()], dropOneHomework);
+      expect(result.gradePerCategory.homework).toBe(90);
+    });
+
+    it("homework dropLowest 1; homework 90, 70, excused -> gradePerCategory.homework 90 (an excused score does not use up the drop)", () => {
+      const result = computeGrade(
+        [entered(90), entered(70), excused()],
+        dropOneHomework,
+      );
+      expect(result.gradePerCategory.homework).toBe(90);
+    });
+
+    it("homework dropLowest 2; homework 70 -> gradePerCategory.homework 70 (the only score is kept)", () => {
+      const result = computeGrade([entered(70)], {
+        ...config,
+        categories: {
+          homework: { weight: 50, dropLowest: 2 },
+          tests: { weight: 50, dropLowest: 0 },
+        },
+      });
+      expect(result.gradePerCategory.homework).toBe(70);
+    });
+
+    it("homework dropLowest 1; hw1 40, hw1 retake 60, hw2 50 -> gradePerCategory.homework 60 (the better attempt is chosen before the lowest is dropped)", () => {
+      const result = computeGrade(
+        [
+          entered(40, { assignmentId: "hw1" }),
+          entered(60, { assignmentId: "hw1", attempt: 2 }),
+          entered(50, { assignmentId: "hw2" }),
+        ],
+        dropOneHomework,
+      );
+      expect(result.gradePerCategory.homework).toBe(60);
+    });
+  });
 });
