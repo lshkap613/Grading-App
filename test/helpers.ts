@@ -10,6 +10,7 @@ import type {
 
 type ScoreOptions = Partial<ScoreBase>;
 
+let nextScoreId = 1;
 let nextAssignmentId = 1;
 
 function base(options: ScoreOptions): ScoreBase {
@@ -19,6 +20,7 @@ function base(options: ScoreOptions): ScoreBase {
     date: "2026-09-01",
     attempt: 1,
     ...options,
+    id: options.id ?? `score-${nextScoreId++}`,
     assignmentId: options.assignmentId ?? `auto-${nextAssignmentId++}`,
   };
 }

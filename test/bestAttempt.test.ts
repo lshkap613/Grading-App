@@ -21,28 +21,26 @@ describe("bestAttempt", () => {
 
   describe("choosing an attempt", () => {
     it("test1 85, test2 50, test2 retake 45 -> [test1 85, test2 50]", () => {
-      const input = [
-        entered(85, { assignmentId: "test1" }),
-        entered(50, { assignmentId: "test2" }),
-        entered(45, { assignmentId: "test2", attempt: 2 }),
-      ];
-      expect(bestAttempt(input)).toEqual([
-        entered(85, { assignmentId: "test1" }),
-        entered(50, { assignmentId: "test2" }),
-      ]);
+      const score1 = entered(85, { assignmentId: "test1" });
+      const score2 = entered(50, { assignmentId: "test2" });
+      const retakeScore2 = entered(45, {
+        assignmentId: "test2",
+        attempt: 2,
+      });
+
+      const input = [score1, score2, retakeScore2];
+      expect(bestAttempt(input)).toEqual([score1, score2]);
     });
 
     it("test1 85, test2 50, test2 retake 50 -> [test1 85, test2 50 (first attempt)] (a tie counts attempt 1)", () => {
-      const input = [
-        entered(85, { assignmentId: "test1" }),
-        entered(50, { assignmentId: "test2" }),
-        entered(50, { assignmentId: "test2", attempt: 2 }),
-      ];
-      expect(bestAttempt(input)).toEqual([
-        entered(85, { assignmentId: "test1" }),
-        entered(50, { assignmentId: "test2" }),
-      ]);
+      const test1 = entered(85, { assignmentId: "test1" });
+      const test2 = entered(50, { assignmentId: "test2" });
+      const retakeTest2 = entered(50, { assignmentId: "test2", attempt: 2 });
+
+      const input = [test1, test2, retakeTest2];
+      expect(bestAttempt(input)).toEqual([test1, test2]);
     });
+
     it("test1 85, test2 50, test2 retake 75 -> [test1 85, test2 (retake) 75]", () => {
       const test1 = entered(85, { assignmentId: "test1" });
       const test2 = entered(50, { assignmentId: "test2" });

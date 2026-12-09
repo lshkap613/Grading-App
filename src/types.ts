@@ -3,10 +3,12 @@ export type AttemptNumber = 1 | 2;
 
 /**
  * Fields every score has, whatever its status.
+ * id is unique per score, including each attempt.
  * `pointsPossible` is in points, not percent. `date` is the assignment's date as
  * an ISO string ("2026-09-01"), the same on both attempts.
  */
 export type ScoreBase = {
+  id: string;
   assignmentId: string;
   categoryId: string;
   pointsPossible: number;
