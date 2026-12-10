@@ -23,6 +23,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -36,6 +37,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -49,6 +51,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -60,6 +63,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 85, tests: null },
         weightedTotal: 85,
         letterGrade: "B",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -74,6 +78,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 85, tests: null },
         weightedTotal: 85,
         letterGrade: "B",
+        scoreTreatments: {},
         issues: [{ kind: "unknown-category", categoryId: "quizzes" }],
       });
     });
@@ -85,6 +90,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [{ kind: "invalid-points-possible", categoryId: "homework" }],
       });
     });
@@ -96,6 +102,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
+        scoreTreatments: {},
         issues: [{ kind: "invalid-points-possible", categoryId: "homework" }],
       });
     });
@@ -113,6 +120,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [
           { kind: "unknown-category", categoryId: "quizzes" },
           { kind: "invalid-points-possible", categoryId: "homework" },
@@ -134,6 +142,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, quizzes: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -148,6 +157,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
+        scoreTreatments: {},
         issues: [{ kind: "unknown-category", categoryId: "quizzes" }],
       });
     });
@@ -160,6 +170,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 100, tests: null },
         weightedTotal: 100,
         letterGrade: "A+",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -173,6 +184,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 80, tests: 90 },
         weightedTotal: 85,
         letterGrade: "B",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -203,6 +215,7 @@ describe("computeGrade", () => {
         },
         weightedTotal: 91,
         letterGrade: "A-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -378,6 +391,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 90, tests: null },
         weightedTotal: 90,
         letterGrade: "A-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -394,6 +408,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 90, tests: null },
         weightedTotal: 90,
         letterGrade: "A-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -411,6 +426,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -427,6 +443,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -443,6 +460,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 70, tests: null },
         weightedTotal: 70,
         letterGrade: "C-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -459,6 +477,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 75, tests: null },
         weightedTotal: 75,
         letterGrade: "C",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -475,6 +494,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 70, tests: null },
         weightedTotal: 70,
         letterGrade: "C-",
+        scoreTreatments: {},
         issues: [{ kind: "invalid-points-possible", categoryId: "homework" }],
       });
     });
@@ -491,6 +511,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 60, tests: 90 },
         weightedTotal: 75,
         letterGrade: "C",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -507,6 +528,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
+        scoreTreatments: {},
         issues: [
           {
             kind: "duplicate-attempt",
@@ -531,6 +553,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 100, tests: 80 },
         weightedTotal: 90,
         letterGrade: "A-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -555,6 +578,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 90, tests: null },
         weightedTotal: 90,
         letterGrade: "A-",
+        scoreTreatments: {},
         issues: [],
       });
     });
@@ -573,6 +597,7 @@ describe("computeGrade", () => {
         gradePerCategory: { homework: 100, tests: 80 },
         weightedTotal: 90,
         letterGrade: "A-",
+        scoreTreatments: {},
         issues: [],
       });
     });

@@ -92,6 +92,9 @@ export type Issue =
   | InvalidPointsPossibleValueIssue
   | DuplicateAttemptIssue;
 
+/** How a graded score was used: counted, beaten by its other attempt, or dropped as one of the lowest. */
+export type ScoreTreatment = "counted" | "lower-attempt" | "dropped-lowest";
+
 /**
  * One student's grade. A category with no counted scores is null; with none at all,
  * the total and letter are null too. The total is rounded to `decimalPlaces`.
@@ -100,5 +103,6 @@ export type GradeResult = {
   gradePerCategory: Record<string, number | null>;
   weightedTotal: number | null;
   letterGrade: string | null;
+  scoreTreatments: Record<string, ScoreTreatment>; // keyed by score id
   issues: Issue[];
 };

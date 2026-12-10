@@ -48,6 +48,7 @@ export function computeGrade(
     gradePerCategory,
     weightedTotal: roundedTotal,
     letterGrade: letter,
+    scoreTreatments: {},
     issues,
   };
 }
