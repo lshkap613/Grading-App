@@ -9,16 +9,21 @@ export function findIssues(
   const seenAttempts = new Set<string>();
 
   for (const score of scores) {
-    const key = `${score.assignmentId}:${score.attempt}`;
+    const key = `${score.categoryId}:${score.assignmentId}:${score.attempt}`;
 
     // unknown category issue
     if (!Object.hasOwn(categories, score.categoryId)) {
-      issues.push({ kind: "unknown-category", categoryId: score.categoryId });
+      issues.push({
+        scoreId: score.id,
+        kind: "unknown-category",
+        categoryId: score.categoryId,
+      });
     }
 
     // invalid pointsPossible issue
     else if (!hasValidPointsPossible(score)) {
       issues.push({
+        scoreId: score.id,
         kind: "invalid-points-possible",
         categoryId: score.categoryId,
       });
@@ -27,13 +32,15 @@ export function findIssues(
     // duplicate attempt issue
     else if (seenAttempts.has(key)) {
       issues.push({
+        scoreId: score.id,
         kind: "duplicate-attempt",
         categoryId: score.categoryId,
         assignmentId: score.assignmentId,
         attempt: score.attempt,
       });
+    } else {
+      seenAttempts.add(key);
     }
-    seenAttempts.add(key);
   }
 
   return issues;
