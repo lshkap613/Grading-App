@@ -17,7 +17,11 @@ export type ScoreBase = {
 };
 
 export type EnteredScore = ScoreBase & { status: "entered"; points: number };
-export type LateScore = ScoreBase & { status: "late"; points: number };
+export type LateScore = ScoreBase & {
+  status: "late";
+  points: number;
+  latePenalty: number;
+};
 
 export type MissingScore = ScoreBase & { status: "missing" };
 

@@ -38,8 +38,11 @@ export function entered(
   };
 }
 
-export function late(points: number, options: ScoreOptions = {}): LateScore {
-  return { ...base(options), status: "late", points };
+export type LateOptions = ScoreOptions & { latePenalty?: number };
+
+export function late(points: number, options: LateOptions = {}): LateScore {
+  const { latePenalty = 0, ...rest } = options;
+  return { ...base(rest), status: "late", points, latePenalty };
 }
 
 export function missing(options: ScoreOptions = {}): MissingScore {
