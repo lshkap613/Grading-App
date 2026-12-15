@@ -68,18 +68,21 @@ export type Config = {
 
 /** A score's category has no entry in `categories`. The score is left out of the result. */
 export type UnknownCategoryIssue = {
+  scoreId: string;
   kind: "unknown-category";
   categoryId: string;
 };
 
 /** A score has `pointsPossible` of 0 or less. The score is left out of the result. */
 export type InvalidPointsPossibleValueIssue = {
+  scoreId: string;
   kind: "invalid-points-possible";
   categoryId: string;
 };
 
 /** A score has a duplicate attempt for the same assignment. The score is ignored in favor of the first one. */
 export type DuplicateAttemptIssue = {
+  scoreId: string;
   kind: "duplicate-attempt";
   categoryId: string;
   assignmentId: string;

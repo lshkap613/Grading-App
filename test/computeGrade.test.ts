@@ -7,6 +7,8 @@ import { dropped, entered, excused, missing, notEntered } from "./helpers";
 // Unless a test says otherwise: categories homework and tests, weight 50 each, dropLowest 0, the default
 // scale, decimalPlaces 0, and every score is out of 100.
 // Issues are listed in the same order as the scores that caused them.
+// scoreTreatments has an entry only for graded scores (keyed by score id);
+// excused, dropped, not-entered scores and scores with an issue have none.
 const config: Config = {
   scale: DEFAULT_SCALE,
   categories: {
@@ -59,71 +61,80 @@ describe("computeGrade", () => {
 
   describe("grouping and issues", () => {
     it("homework 85 -> {gradePerCategory: {homework: 85, tests: null}, weightedTotal: 85, letterGrade: 'B', issues: []}", () => {
-      expect(computeGrade([entered(85)], config)).toEqual({
+      const homework = entered(85);
+      expect(computeGrade([homework], config)).toEqual({
         gradePerCategory: { homework: 85, tests: null },
         weightedTotal: 85,
         letterGrade: "B",
-        scoreTreatments: {},
+        scoreTreatments: { [homework.id]: "counted" },
         issues: [],
       });
     });
 
     it("homework 85, quizzes 60 (categoryId not in weights) -> {gradePerCategory: {homework: 85, tests: null}, weightedTotal: 85, letterGrade: 'B', issues: [{kind: 'unknown-category', categoryId: 'quizzes'}]}", () => {
-      expect(
-        computeGrade(
-          [entered(85), entered(60, { categoryId: "quizzes" })],
-          config,
-        ),
-      ).toEqual({
+      const homework = entered(85);
+      const quiz = entered(60, { categoryId: "quizzes" });
+      expect(computeGrade([homework, quiz], config)).toEqual({
         gradePerCategory: { homework: 85, tests: null },
         weightedTotal: 85,
         letterGrade: "B",
-        scoreTreatments: {},
-        issues: [{ kind: "unknown-category", categoryId: "quizzes" }],
+        scoreTreatments: { [homework.id]: "counted" },
+        issues: [
+          { scoreId: quiz.id, kind: "unknown-category", categoryId: "quizzes" },
+        ],
       });
     });
 
     it("homework 85/0 -> {gradePerCategory: {homework: null, tests: null}, weightedTotal: null, letterGrade: null, issues: [{kind: 'invalid-points-possible', categoryId: 'homework'}]}", () => {
-      expect(
-        computeGrade([entered(85, { pointsPossible: 0 })], config),
-      ).toEqual({
-        gradePerCategory: { homework: null, tests: null },
-        weightedTotal: null,
-        letterGrade: null,
-        scoreTreatments: {},
-        issues: [{ kind: "invalid-points-possible", categoryId: "homework" }],
-      });
-    });
-
-    it("homework 80, homework 5/0 -> {gradePerCategory: {homework: 80, tests: null}, weightedTotal: 80, letterGrade: 'B-', issues: [{kind: 'invalid-points-possible', categoryId: 'homework'}]}", () => {
-      expect(
-        computeGrade([entered(80), entered(5, { pointsPossible: 0 })], config),
-      ).toEqual({
-        gradePerCategory: { homework: 80, tests: null },
-        weightedTotal: 80,
-        letterGrade: "B-",
-        scoreTreatments: {},
-        issues: [{ kind: "invalid-points-possible", categoryId: "homework" }],
-      });
-    });
-
-    it("quizzes 85, homework 85/0 -> {gradePerCategory: {homework: null, tests: null}, weightedTotal: null, letterGrade: null, issues: [{kind: 'unknown-category', categoryId: 'quizzes'}, {kind: 'invalid-points-possible', categoryId: 'homework'}]}", () => {
-      expect(
-        computeGrade(
-          [
-            entered(85, { categoryId: "quizzes" }),
-            entered(85, { pointsPossible: 0 }),
-          ],
-          config,
-        ),
-      ).toEqual({
+      const invalid = entered(85, { pointsPossible: 0 });
+      expect(computeGrade([invalid], config)).toEqual({
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
         scoreTreatments: {},
         issues: [
-          { kind: "unknown-category", categoryId: "quizzes" },
-          { kind: "invalid-points-possible", categoryId: "homework" },
+          {
+            scoreId: invalid.id,
+            kind: "invalid-points-possible",
+            categoryId: "homework",
+          },
+        ],
+      });
+    });
+
+    it("homework 80, homework 5/0 -> {gradePerCategory: {homework: 80, tests: null}, weightedTotal: 80, letterGrade: 'B-', issues: [{kind: 'invalid-points-possible', categoryId: 'homework'}]}", () => {
+      const valid = entered(80);
+      const invalid = entered(5, { pointsPossible: 0 });
+      expect(computeGrade([valid, invalid], config)).toEqual({
+        gradePerCategory: { homework: 80, tests: null },
+        weightedTotal: 80,
+        letterGrade: "B-",
+        scoreTreatments: { [valid.id]: "counted" },
+        issues: [
+          {
+            scoreId: invalid.id,
+            kind: "invalid-points-possible",
+            categoryId: "homework",
+          },
+        ],
+      });
+    });
+
+    it("quizzes 85, homework 85/0 -> {gradePerCategory: {homework: null, tests: null}, weightedTotal: null, letterGrade: null, issues: [{kind: 'unknown-category', categoryId: 'quizzes'}, {kind: 'invalid-points-possible', categoryId: 'homework'}]}", () => {
+      const quiz = entered(85, { categoryId: "quizzes" });
+      const invalid = entered(85, { pointsPossible: 0 });
+      expect(computeGrade([quiz, invalid], config)).toEqual({
+        gradePerCategory: { homework: null, tests: null },
+        weightedTotal: null,
+        letterGrade: null,
+        scoreTreatments: {},
+        issues: [
+          { scoreId: quiz.id, kind: "unknown-category", categoryId: "quizzes" },
+          {
+            scoreId: invalid.id,
+            kind: "invalid-points-possible",
+            categoryId: "homework",
+          },
         ],
       });
     });
@@ -148,64 +159,58 @@ describe("computeGrade", () => {
     });
 
     it("quizzes 75/0 -> {gradePerCategory: {homework: null, tests: null}, weightedTotal: null, letterGrade: null, issues: [{kind: 'unknown-category', categoryId: 'quizzes'}]} (one issue per score: unknown-category wins over invalid-points-possible)", () => {
-      expect(
-        computeGrade(
-          [entered(75, { pointsPossible: 0, categoryId: "quizzes" })],
-          config,
-        ),
-      ).toEqual({
+      const quiz = entered(75, { pointsPossible: 0, categoryId: "quizzes" });
+      expect(computeGrade([quiz], config)).toEqual({
         gradePerCategory: { homework: null, tests: null },
         weightedTotal: null,
         letterGrade: null,
         scoreTreatments: {},
-        issues: [{ kind: "unknown-category", categoryId: "quizzes" }],
+        issues: [
+          { scoreId: quiz.id, kind: "unknown-category", categoryId: "quizzes" },
+        ],
       });
     });
   });
 
   describe("weighted total", () => {
     it("homework 100, homework dropped -> {gradePerCategory: {homework: 100, tests: null}, weightedTotal: 100, letterGrade: 'A+', issues: []}", () => {
-      const result = computeGrade([entered(100), dropped()], config);
+      const homework = entered(100);
+      const result = computeGrade([homework, dropped()], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 100, tests: null },
         weightedTotal: 100,
         letterGrade: "A+",
-        scoreTreatments: {},
+        scoreTreatments: { [homework.id]: "counted" },
         issues: [],
       });
     });
 
     it("homework 80, tests 90 -> {gradePerCategory: {homework: 80, tests: 90}, weightedTotal: 85, letterGrade: 'B', issues: []}", () => {
-      const result = computeGrade(
-        [entered(80), entered(90, { categoryId: "tests" })],
-        config,
-      );
+      const homework = entered(80);
+      const test = entered(90, { categoryId: "tests" });
+      const result = computeGrade([homework, test], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 80, tests: 90 },
         weightedTotal: 85,
         letterGrade: "B",
-        scoreTreatments: {},
+        scoreTreatments: { [homework.id]: "counted", [test.id]: "counted" },
         issues: [],
       });
     });
 
     it("empty category skipped: weights {participation: 30, homework: 20, quizzes: 20, tests: 30}, participation 100, homework 80, quizzes 90, no tests -> weightedTotal 91 (6400 / 70 = 91.43), letterGrade 'A-'", () => {
-      const result = computeGrade(
-        [
-          entered(100, { categoryId: "participation" }),
-          entered(80),
-          entered(90, { categoryId: "quizzes" }),
-        ],
-        {
-          ...config,
-          categories: {
-            participation: { weight: 30, dropLowest: 0 },
-            homework: { weight: 20, dropLowest: 0 },
-            quizzes: { weight: 20, dropLowest: 0 },
-            tests: { weight: 30, dropLowest: 0 },
-          },
+      const participation = entered(100, { categoryId: "participation" });
+      const homework = entered(80);
+      const quiz = entered(90, { categoryId: "quizzes" });
+      const result = computeGrade([participation, homework, quiz], {
+        ...config,
+        categories: {
+          participation: { weight: 30, dropLowest: 0 },
+          homework: { weight: 20, dropLowest: 0 },
+          quizzes: { weight: 20, dropLowest: 0 },
+          tests: { weight: 30, dropLowest: 0 },
         },
-      );
+      });
       expect(result).toEqual({
         gradePerCategory: {
           participation: 100,
@@ -215,7 +220,11 @@ describe("computeGrade", () => {
         },
         weightedTotal: 91,
         letterGrade: "A-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [participation.id]: "counted",
+          [homework.id]: "counted",
+          [quiz.id]: "counted",
+        },
         issues: [],
       });
     });
@@ -380,157 +389,149 @@ describe("computeGrade", () => {
   // Only the better of two attempts counts; bestAttempt itself is tested on its own.
   describe("retakes", () => {
     it("hw1 60, hw1 retake 90 -> {gradePerCategory: {homework: 90, tests: null}, weightedTotal: 90, letterGrade: 'A-', issues: []}", () => {
-      const result = computeGrade(
-        [
-          entered(60, { assignmentId: "hw1" }),
-          entered(90, { assignmentId: "hw1", attempt: 2 }),
-        ],
-        config,
-      );
+      const hw1 = entered(60, { assignmentId: "hw1" });
+      const hw1Retake = entered(90, { assignmentId: "hw1", attempt: 2 });
+      const result = computeGrade([hw1, hw1Retake], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 90, tests: null },
         weightedTotal: 90,
         letterGrade: "A-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "lower-attempt",
+          [hw1Retake.id]: "counted",
+        },
         issues: [],
       });
     });
 
     it("hw1 90, hw1 retake 60 -> gradePerCategory.homework 90 (a lower retake is ignored)", () => {
-      const result = computeGrade(
-        [
-          entered(90, { assignmentId: "hw1" }),
-          entered(60, { assignmentId: "hw1", attempt: 2 }),
-        ],
-        config,
-      );
+      const hw1 = entered(90, { assignmentId: "hw1" });
+      const hw1Retake = entered(60, { assignmentId: "hw1", attempt: 2 });
+      const result = computeGrade([hw1, hw1Retake], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 90, tests: null },
         weightedTotal: 90,
         letterGrade: "A-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "counted",
+          [hw1Retake.id]: "lower-attempt",
+        },
         issues: [],
       });
     });
 
     it("hw1 60, hw1 retake 90, hw2 70 -> gradePerCategory.homework 80 (the retake replaces attempt 1; it is not averaged in as a third score)", () => {
-      const result = computeGrade(
-        [
-          entered(60, { assignmentId: "hw1" }),
-          entered(90, { assignmentId: "hw1", attempt: 2 }),
-          entered(70),
-        ],
-        config,
-      );
+      const hw1 = entered(60, { assignmentId: "hw1" });
+      const hw1Retake = entered(90, { assignmentId: "hw1", attempt: 2 });
+      const hw2 = entered(70);
+      const result = computeGrade([hw1, hw1Retake, hw2], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "lower-attempt",
+          [hw1Retake.id]: "counted",
+          [hw2.id]: "counted",
+        },
         issues: [],
       });
     });
 
     it("hw1 excused, hw1 retake 80 -> gradePerCategory.homework 80 (an excused attempt is removed first, so the retake counts on its own)", () => {
+      const hw1Retake = entered(80, { assignmentId: "hw1", attempt: 2 });
       const result = computeGrade(
-        [
-          excused({ assignmentId: "hw1" }),
-          entered(80, { assignmentId: "hw1", attempt: 2 }),
-        ],
+        [excused({ assignmentId: "hw1" }), hw1Retake],
         config,
       );
       expect(result).toEqual({
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
-        scoreTreatments: {},
+        scoreTreatments: { [hw1Retake.id]: "counted" },
         issues: [],
       });
     });
 
     it("hw1 dropped 95, hw1 retake 70 -> gradePerCategory.homework 70 (a dropped attempt is removed before attempts are compared)", () => {
+      const hw1Retake = entered(70, { assignmentId: "hw1", attempt: 2 });
       const result = computeGrade(
-        [
-          dropped(95, { assignmentId: "hw1" }),
-          entered(70, { assignmentId: "hw1", attempt: 2 }),
-        ],
+        [dropped(95, { assignmentId: "hw1" }), hw1Retake],
         config,
       );
       expect(result).toEqual({
         gradePerCategory: { homework: 70, tests: null },
         weightedTotal: 70,
         letterGrade: "C-",
-        scoreTreatments: {},
+        scoreTreatments: { [hw1Retake.id]: "counted" },
         issues: [],
       });
     });
 
     it("hw1 missing, hw1 retake 75 -> gradePerCategory.homework 75", () => {
-      const result = computeGrade(
-        [
-          missing({ assignmentId: "hw1" }),
-          entered(75, { assignmentId: "hw1", attempt: 2 }),
-        ],
-        config,
-      );
+      const hw1 = missing({ assignmentId: "hw1" });
+      const hw1Retake = entered(75, { assignmentId: "hw1", attempt: 2 });
+      const result = computeGrade([hw1, hw1Retake], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 75, tests: null },
         weightedTotal: 75,
         letterGrade: "C",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "lower-attempt",
+          [hw1Retake.id]: "counted",
+        },
         issues: [],
       });
     });
 
     it("hw1 85/0, hw1 retake 70 -> gradePerCategory.homework 70, issues: [invalid-points-possible homework] (an invalid attempt is removed first)", () => {
-      const result = computeGrade(
-        [
-          entered(85, { assignmentId: "hw1", pointsPossible: 0 }),
-          entered(70, { assignmentId: "hw1", attempt: 2 }),
-        ],
-        config,
-      );
+      const hw1 = entered(85, { assignmentId: "hw1", pointsPossible: 0 });
+      const hw1Retake = entered(70, { assignmentId: "hw1", attempt: 2 });
+      const result = computeGrade([hw1, hw1Retake], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 70, tests: null },
         weightedTotal: 70,
         letterGrade: "C-",
-        scoreTreatments: {},
-        issues: [{ kind: "invalid-points-possible", categoryId: "homework" }],
+        scoreTreatments: { [hw1Retake.id]: "counted" },
+        issues: [
+          {
+            scoreId: hw1.id,
+            kind: "invalid-points-possible",
+            categoryId: "homework",
+          },
+        ],
       });
     });
 
     it("hw1 60, tests hw1 retake 90 (same assignmentId, different category) -> {homework: 60, tests: 90} (attempts are only compared within a category)", () => {
-      const result = computeGrade(
-        [
-          entered(60, { assignmentId: "hw1" }),
-          entered(90, { assignmentId: "hw1", attempt: 2, categoryId: "tests" }),
-        ],
-        config,
-      );
+      const homework = entered(60, { assignmentId: "hw1" });
+      const test = entered(90, {
+        assignmentId: "hw1",
+        attempt: 2,
+        categoryId: "tests",
+      });
+      const result = computeGrade([homework, test], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 60, tests: 90 },
         weightedTotal: 75,
         letterGrade: "C",
-        scoreTreatments: {},
+        scoreTreatments: { [homework.id]: "counted", [test.id]: "counted" },
         issues: [],
       });
     });
 
-    it("hw1 80, hw1 90 (both attempt 1) -> gradePerCategory.homework 80, issues: [duplicate-attempt hw1 attempt 1] (the first copy counts)", () => {
-      const result = computeGrade(
-        [
-          entered(80, { assignmentId: "hw1" }),
-          entered(90, { assignmentId: "hw1" }),
-        ],
-        config,
-      );
+    it("hw1 80, hw1 90 (both attempt 1) -> gradePerCategory.homework 80, issues: [duplicate-attempt hw1 attempt 1] (the first copy counts; the duplicate has an issue, not a treatment)", () => {
+      const first = entered(80, { assignmentId: "hw1" });
+      const duplicate = entered(90, { assignmentId: "hw1" });
+      const result = computeGrade([first, duplicate], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 80, tests: null },
         weightedTotal: 80,
         letterGrade: "B-",
-        scoreTreatments: {},
+        scoreTreatments: { [first.id]: "counted" },
         issues: [
           {
+            scoreId: duplicate.id,
             kind: "duplicate-attempt",
             categoryId: "homework",
             assignmentId: "hw1",
@@ -541,19 +542,19 @@ describe("computeGrade", () => {
     });
 
     it("weights {homework: 50, tests: 50}; hw1 60, hw1 retake 100, test1 80 -> weightedTotal 90, letterGrade 'A-' (the retake flows through to the total)", () => {
-      const result = computeGrade(
-        [
-          entered(60, { assignmentId: "hw1" }),
-          entered(100, { assignmentId: "hw1", attempt: 2 }),
-          entered(80, { assignmentId: "test1", categoryId: "tests" }),
-        ],
-        config,
-      );
+      const hw1 = entered(60, { assignmentId: "hw1" });
+      const hw1Retake = entered(100, { assignmentId: "hw1", attempt: 2 });
+      const test1 = entered(80, { assignmentId: "test1", categoryId: "tests" });
+      const result = computeGrade([hw1, hw1Retake, test1], config);
       expect(result).toEqual({
         gradePerCategory: { homework: 100, tests: 80 },
         weightedTotal: 90,
         letterGrade: "A-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "lower-attempt",
+          [hw1Retake.id]: "counted",
+          [test1.id]: "counted",
+        },
         issues: [],
       });
     });
@@ -570,53 +571,68 @@ describe("computeGrade", () => {
     };
 
     it("homework dropLowest 1; homework 60, 80, 100 -> {gradePerCategory: {homework: 90, tests: null}, weightedTotal: 90, letterGrade: 'A-', issues: []}", () => {
-      const result = computeGrade(
-        [entered(60), entered(80), entered(100)],
-        dropOneHomework,
-      );
+      const hw1 = entered(60);
+      const hw2 = entered(80);
+      const hw3 = entered(100);
+      const result = computeGrade([hw1, hw2, hw3], dropOneHomework);
       expect(result).toEqual({
         gradePerCategory: { homework: 90, tests: null },
         weightedTotal: 90,
         letterGrade: "A-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "dropped-lowest",
+          [hw2.id]: "counted",
+          [hw3.id]: "counted",
+        },
         issues: [],
       });
     });
 
     it("homework dropLowest 1, tests dropLowest 0; homework 60, 100; tests 60, 100 -> {homework: 100, tests: 80}, weightedTotal 90 (each category uses its own setting)", () => {
-      const result = computeGrade(
-        [
-          entered(60),
-          entered(100),
-          entered(60, { categoryId: "tests" }),
-          entered(100, { categoryId: "tests" }),
-        ],
-        dropOneHomework,
-      );
+      const hw1 = entered(60);
+      const hw2 = entered(100);
+      const test1 = entered(60, { categoryId: "tests" });
+      const test2 = entered(100, { categoryId: "tests" });
+      const result = computeGrade([hw1, hw2, test1, test2], dropOneHomework);
       expect(result).toEqual({
         gradePerCategory: { homework: 100, tests: 80 },
         weightedTotal: 90,
         letterGrade: "A-",
-        scoreTreatments: {},
+        scoreTreatments: {
+          [hw1.id]: "dropped-lowest",
+          [hw2.id]: "counted",
+          [test1.id]: "counted",
+          [test2.id]: "counted",
+        },
         issues: [],
       });
     });
 
     it("homework dropLowest 1; homework 90, missing -> gradePerCategory.homework 90 (a missing score can be dropped)", () => {
-      const result = computeGrade([entered(90), missing()], dropOneHomework);
+      const hw1 = entered(90);
+      const hw2 = missing();
+      const result = computeGrade([hw1, hw2], dropOneHomework);
       expect(result.gradePerCategory.homework).toBe(90);
+      expect(result.scoreTreatments).toEqual({
+        [hw1.id]: "counted",
+        [hw2.id]: "dropped-lowest",
+      });
     });
 
     it("homework dropLowest 1; homework 90, 70, excused -> gradePerCategory.homework 90 (an excused score does not use up the drop)", () => {
-      const result = computeGrade(
-        [entered(90), entered(70), excused()],
-        dropOneHomework,
-      );
+      const hw1 = entered(90);
+      const hw2 = entered(70);
+      const result = computeGrade([hw1, hw2, excused()], dropOneHomework);
       expect(result.gradePerCategory.homework).toBe(90);
+      expect(result.scoreTreatments).toEqual({
+        [hw1.id]: "counted",
+        [hw2.id]: "dropped-lowest",
+      });
     });
 
     it("homework dropLowest 2; homework 70 -> gradePerCategory.homework 70 (the only score is kept)", () => {
-      const result = computeGrade([entered(70)], {
+      const homework = entered(70);
+      const result = computeGrade([homework], {
         ...config,
         categories: {
           homework: { weight: 50, dropLowest: 2 },
@@ -624,18 +640,20 @@ describe("computeGrade", () => {
         },
       });
       expect(result.gradePerCategory.homework).toBe(70);
+      expect(result.scoreTreatments).toEqual({ [homework.id]: "counted" });
     });
 
     it("homework dropLowest 1; hw1 40, hw1 retake 60, hw2 50 -> gradePerCategory.homework 60 (the better attempt is chosen before the lowest is dropped)", () => {
-      const result = computeGrade(
-        [
-          entered(40, { assignmentId: "hw1" }),
-          entered(60, { assignmentId: "hw1", attempt: 2 }),
-          entered(50, { assignmentId: "hw2" }),
-        ],
-        dropOneHomework,
-      );
+      const hw1 = entered(40, { assignmentId: "hw1" });
+      const hw1Retake = entered(60, { assignmentId: "hw1", attempt: 2 });
+      const hw2 = entered(50, { assignmentId: "hw2" });
+      const result = computeGrade([hw1, hw1Retake, hw2], dropOneHomework);
       expect(result.gradePerCategory.homework).toBe(60);
+      expect(result.scoreTreatments).toEqual({
+        [hw1.id]: "lower-attempt",
+        [hw1Retake.id]: "counted",
+        [hw2.id]: "dropped-lowest",
+      });
     });
   });
 });
